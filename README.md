@@ -121,6 +121,19 @@ The infrastructure proposal distributes five independent applications across two
 
 See `infrastructure/architecture.md`.
 
+## Live Deployment
+
+- Hosting platform: Render (free-tier sandbox deployment).
+- Public API: https://neosophical-devops-simulation.onrender.com
+- Health endpoint: https://neosophical-devops-simulation.onrender.com/health
+- Database readiness: https://neosophical-devops-simulation.onrender.com/ready
+
+The free-tier service may spin down after inactivity, so the first request can take longer. This is a demonstration deployment, not production hosting.
+
+## Infrastructure Diagram
+
+See `infrastructure/architecture-diagram.md` for the Mermaid architecture diagram and `infrastructure/architecture.md` for the detailed infrastructure design.
+
 ## Limitations
 
 - The application is a demonstration environment, not a production deployment.
