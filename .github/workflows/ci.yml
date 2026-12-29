@@ -55,12 +55,13 @@ jobs:
 
           async function initialise() {
             const pool = new Pool({
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT),
-    database: process.env.DB_NAME,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD
-  });
+              host: process.env.DB_HOST,
+              port: Number(process.env.DB_PORT),
+              database: process.env.DB_NAME,
+              user: process.env.DB_USER,
+              password: process.env.DB_PASSWORD
+            });
+
             try {
               const sql = fs.readFileSync('database/init.sql', 'utf8');
               await pool.query(sql);
