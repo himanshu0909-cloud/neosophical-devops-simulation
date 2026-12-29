@@ -1,0 +1,91 @@
+name: DevOps CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: taskmanager
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d taskmanager"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_NAME: taskmanager
+      DB_USER: postgres
+      DB_PASSWORD: test_password
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Initialise database schema
+        run: |
+          node <<'NODE'
+          const { Pool } = require('pg');
+          const fs = require('fs');
+
+          async function initialise() {
+            const pool = new Pool();
+            try {
+              const sql = fs.readFileSync('database/init.sql', 'utf8');
+              await pool.query(sql);
+              console.log('Database schema initialised successfully.');
+            } finally {
+              await pool.end();
+            }
+          }
+
+          initialise().catch(error => {
+            console.error(error);
+            process.exit(1);
+          });
+          NODE
+
+      - name: Start API and verify readiness
+        run: |
+          npm start > api.log 2>&1 &
+          for i in {1..30}; do
+            if curl -fsS http://localhost:3000/ready; then
+              echo "API is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "API failed to become ready. Logs:"
+          cat api.log
+          exit 1
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Build Docker image
+        run: docker build -t neosophical-devops-api:ci .
