@@ -97,3 +97,77 @@ For production high availability, use redundant ingress, health-aware traffic ro
 ## 10. Conclusion
 
 The proposed architecture separates five applications across two servers, provides centralised traffic routing, improves resource organisation and establishes a foundation for monitoring, security, scaling and recovery.
+
+## 11. DNS, SSL and Traffic Management
+
+- Register the application domain with a DNS provider.
+- Configure DNS A or CNAME records to point to the public ingress endpoint.
+- Use HTTPS with TLS certificates issued by a trusted certificate authority.
+- Automate certificate renewal and monitor certificate expiry.
+- Redirect HTTP traffic to HTTPS.
+- Configure Nginx to route requests using domain names and upstream application services.
+
+## 12. Secrets and Access Management
+
+- Store database passwords, API keys and tokens in a dedicated secrets manager.
+- Never commit secrets or production credentials to Git.
+- Use separate credentials for each application and environment.
+- Apply least-privilege permissions to service accounts.
+- Restrict SSH access using approved IP addresses and key-based authentication.
+- Rotate credentials periodically and immediately after suspected exposure.
+
+## 13. Backup and Recovery Strategy
+
+- Schedule daily database backups.
+- Encrypt backups both in transit and at rest.
+- Store backups separately from the application servers.
+- Retain daily backups for 7 days and weekly backups for 4 weeks.
+- Monitor backup job success and failure.
+- Periodically restore backups into an isolated test environment.
+- Document database restoration and application recovery procedures.
+
+### Proposed Recovery Targets
+
+These are initial planning targets and must be validated through recovery testing.
+
+| Metric | Proposed Target |
+|---|---|
+| Recovery Point Objective (RPO) | 24 hours |
+| Recovery Time Objective (RTO) | 4 hours |
+| Database backup frequency | Daily |
+| Daily backup retention | 7 days |
+| Weekly backup retention | 4 weeks |
+
+RPO represents the maximum acceptable data loss measured in time. RTO represents the target time to restore service.
+
+## 14. Rollback Procedure
+
+If a deployment introduces a critical failure:
+
+1. Identify the failed deployment and inspect application logs.
+2. Stop or disable the unhealthy application release.
+3. Identify the last known-good Docker image tag or deployment commit.
+4. Redeploy the previous known-good image.
+5. Verify application health and database connectivity.
+6. Run basic API tests.
+7. Document the incident, cause and recovery actions.
+
+Example rollback commands:
+
+```bash
+docker compose pull
+docker compose up -d --no-deps api
+docker compose ps
+docker compose logs --tail=100 api
+```
+
+The commands must be executed using the previously selected known-good image version. Do not use an unpinned latest image for rollback.
+
+Database schema changes must be backward-compatible or have a separate tested recovery plan.
+
+## 15. Limitations
+
+- The proposed architecture is a design, not a deployed five-application production environment.
+- Backup retention and RPO/RTO values are proposed targets, not measured guarantees.
+- Actual high availability requires redundant infrastructure and tested failover.
+- Resource allocations must be validated using real workload measurements.
